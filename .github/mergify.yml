@@ -1,0 +1,20 @@
+merge_queue:
+  # Check one PR at a time in place, so update_method rewrites the PR branch.
+  mode: serial
+  max_parallel_checks: 1
+
+# Auto-queue every PR that matches the queue conditions.
+merge_protections_settings:
+  auto_merge_conditions: true
+
+queue_rules:
+  - name: rebase-then-merge
+    # Rebase the PR branch onto the latest main before merging.
+    update_method: rebase
+    # Allows rebasing in place PRs opened by other bot Apps (e.g. Dependabot).
+    update_bot_account: serephus
+    # Then merge with a normal GitHub merge commit ("Merge pull request #N").
+    merge_method: merge
+    batch_size: 1
+    queue_conditions:
+      - base=main
