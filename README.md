@@ -142,7 +142,7 @@ snake_case TOML keys above.
 | --- | --- | --- |
 | `enable` | `false` | Enable the module and the systemd service. |
 | `autoStart` | `false` | Start the service on boot (`multi-user.target`). |
-| `package` | `null` | Override the `xmmrpc` package; `null` builds the one shipped with the flake. |
+| `package` | the flake's `xmmrpc` package | Override the `xmmrpc` package. |
 
 ## License
 
