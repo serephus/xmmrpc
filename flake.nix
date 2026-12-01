@@ -25,6 +25,7 @@
 
   outputs =
     {
+      self,
       nixpkgs,
       flake-utils,
       nixit,
@@ -106,10 +107,16 @@
       };
 
       overlays.default = final: _prev: {
-        xmmrpc = final.callPackage ./nix/package.nix { };
+        xmmrpc = self.packages.${final.stdenv.hostPlatform.system}.default;
       };
 
-      nixosModules.default = import ./nix/module.nix;
+      nixosModules.default =
+        { pkgs, lib, ... }:
+        {
+          imports = [ ./nix/module.nix ];
+
+          services.xmmrpc.package = lib.mkDefault self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        };
     }
     // flake-utils.lib.eachDefaultSystem (
       system:
@@ -131,7 +138,15 @@
           name = "xmmrpc";
           src = ./.;
         };
-        xmmrpc = cargoNix.rootCrate.build;
+        xmmrpc = cargoNix.rootCrate.build.overrideAttrs (old: {
+          meta = (old.meta or { }) // {
+            description = "Userspace RPC control for Intel XMM7360 (Fibocom L850-GL) modems driven by the in-tree iosm driver";
+            homepage = "https://github.com/serephus/xmmrpc";
+            license = with pkgs.lib.licenses; [ gpl2Only bsd3 ];
+            platforms = pkgs.lib.platforms.linux;
+            mainProgram = "xmmrpc";
+          };
+        });
       in
       {
         packages.default = xmmrpc;

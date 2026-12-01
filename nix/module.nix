@@ -17,12 +17,6 @@ let
 
   toml = pkgs.formats.toml { };
 
-  xmmrpcPackage =
-    if cfg.package != null then
-      cfg.package
-    else
-      pkgs.callPackage ./package.nix { };
-
   # The Rust tool reads snake_case TOML keys; the Nix options use camelCase.
   xmmrpcConfig = {
     apn = cfg.settings.apn;
@@ -112,11 +106,10 @@ in
     };
 
     package = mkOption {
-      type = types.nullOr types.package;
-      default = null;
+      type = types.package;
       description = ''
-        xmmrpc package to use. If left as `null`, the package shipped with this
-        module is built.
+        xmmrpc package to use. Defaults to the crate2nix build shipped with the
+        flake.
       '';
     };
   };
@@ -156,7 +149,7 @@ in
       '';
 
       script = ''
-        exec ${xmmrpcPackage}/bin/xmmrpc --config ${xmmrpcConfigFile}
+        exec ${cfg.package}/bin/xmmrpc --config ${xmmrpcConfigFile}
       '';
 
       serviceConfig = {
