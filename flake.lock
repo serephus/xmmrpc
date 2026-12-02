@@ -214,11 +214,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795755737,
-        "narHash": "sha256-uRKARv4wKP7jqYp6Rr1qThuWgsscn7yqTLZKoc8Exu8=",
+        "lastModified": 1795789431,
+        "narHash": "sha256-EJIrTtWGpZD5AP+EohweNPFestAXFxessDXDxncExKw=",
         "owner": "serephus",
         "repo": "nixit",
-        "rev": "d5075c00cbde126d7920729667ff6385a78117e1",
+        "rev": "de157497a5fc144fb128acff51c869e4f1793791",
         "type": "github"
       },
       "original": {
