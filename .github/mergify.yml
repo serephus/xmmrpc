@@ -3,9 +3,12 @@ merge_queue:
   mode: serial
   max_parallel_checks: 1
 
-# Auto-queue every PR that matches the queue conditions.
+# Auto-queue PRs from trusted authors that match the queue conditions.
 merge_protections_settings:
-  auto_merge_conditions: true
+  auto_merge_conditions:
+    - or:
+        - author = serephus
+        - author = dependabot[bot]
 
 queue_rules:
   - name: rebase-then-merge
