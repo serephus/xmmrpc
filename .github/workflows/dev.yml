@@ -51,6 +51,13 @@ jobs:
     - name: Test
       run: cargo test --verbose
 
+  deny:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
   nix-build:
     name: Nix Build
     runs-on: ubuntu-latest
