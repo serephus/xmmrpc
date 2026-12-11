@@ -141,9 +141,18 @@
           ];
         };
 
-        cargoNix = crate2nix.tools.${system}.appliedCargoNix {
+        rustBuild = pkgs.rust-bin.stable.latest.minimal;
+
+        cargoNix = pkgs.callPackage (crate2nix.tools.${system}.generatedCargoNix {
           name = "xmmrpc";
           src = ./.;
+        }) {
+          buildRustCrateForPkgs =
+            pkgs':
+            pkgs'.buildRustCrate.override {
+              rustc = rustBuild;
+              cargo = rustBuild;
+            };
         };
         xmmrpc = cargoNix.rootCrate.build.overrideAttrs (old: {
           meta = (old.meta or { }) // {
