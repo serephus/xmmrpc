@@ -43,11 +43,11 @@
         "pre-commit-hooks": "pre-commit-hooks"
       },
       "locked": {
-        "lastModified": 1796744135,
-        "narHash": "sha256-bYMZ9lyBVEtHaeh9Wu/67XVX4InLeZ6pddgJogAC2MM=",
+        "lastModified": 1797547813,
+        "narHash": "sha256-SPLq/0ghQSr2PTrRf1nyDz+OkK2NRYWptOGoQTdloWI=",
         "owner": "nix-community",
         "repo": "crate2nix",
-        "rev": "9dbade9935b62e787b594a264b94c6336ea1913d",
+        "rev": "d672fe8b022034b5c3bd102b325df9deef9c7c7d",
         "type": "github"
       },
       "original": {
@@ -238,17 +238,17 @@
     "nixpkgs_stable": {
       "flake": false,
       "locked": {
-        "lastModified": 1765186076,
-        "narHash": "sha256-hM20uyap1a0M9d344I692r+ik4gTMyj60cQWO+hAYP8=",
+        "lastModified": 1797089183,
+        "narHash": "sha256-8pBgmprtVWV3hA7J31K7NwHl9W8G9B27mjrBEAHa/yM=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "addf7cf5f383a3101ecfba091b98d0a1263dc9b8",
+        "rev": "ff8c1669a92f2e940794464130164ea73ed8c9a6",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
+        "ref": "nixos-26.11",
         "repo": "nixpkgs",
-        "rev": "addf7cf5f383a3101ecfba091b98d0a1263dc9b8",
         "type": "github"
       }
     },
@@ -264,11 +264,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795742716,
-        "narHash": "sha256-ddfB/7u6gJk6VjxNOZit/MZssPhnFzC8BI5lfp6TuIk=",
+        "lastModified": 1796777749,
+        "narHash": "sha256-qcyNjaO/v0malsq7dh6Q8xyRVg1Q5GuRKPokD8iQVCM=",
         "owner": "cachix",
         "repo": "pre-commit-hooks.nix",
-        "rev": "26f3f17f0d64137a569aa30ad953a59ab6662be2",
+        "rev": "98ad280009bf252197b1ea9f47830b1792c48659",
         "type": "github"
       },
       "original": {
