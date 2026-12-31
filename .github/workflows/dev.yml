@@ -11,6 +11,10 @@ run-name: "${{ inputs.title || 'Development' }}"
 
 env:
   CARGO_TERM_COLOR: always
+  NIX_CONFIG: |
+    experimental-features = nix-command flakes
+    extra-substituters = https://cache.sereph.us
+    extra-trusted-public-keys = nyx-cache-1:YUoX1NSTy+W7yWmfsltl1HNCcSSLQRquMZWePB40dt4=
 
 jobs:
   build:
@@ -63,5 +67,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v32
-      - name: Building package
-        run: nix build 
+      - name: Build package
+        env:
+          NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${NIX_CACHE_SIGNING_KEY:-}" && -n "${R2_BUCKET:-}" && -n "${R2_ENDPOINT:-}" && -n "${AWS_ACCESS_KEY_ID:-}" && -n "${AWS_SECRET_ACCESS_KEY:-}" ]]; then
+            install -d -m 700 "$HOME/.config/nix"
+            printf '%s\n' "$(printf '%s' "$NIX_CACHE_SIGNING_KEY" | tr -d '\r\n')" > "$HOME/.config/nix/nyx-cache-1.key"
+            chmod 600 "$HOME/.config/nix/nyx-cache-1.key"
+            nix shell nixpkgs#rclone -c bash scripts/push-cache.sh .
+          else
+            echo "::notice::binary cache secrets not set; building without pushing"
+            nix build .
+          fi
