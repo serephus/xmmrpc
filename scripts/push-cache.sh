@@ -2,6 +2,14 @@
 # Build the given flake outputs, sign them, and push only the store paths that
 # aren't already available from cache.nixos.org to the R2 binary cache.
 #
+# Besides the final outputs' runtime closures, this also pushes the build-time
+# outputs that make crate2nix projects avoid rebuilding:
+#   - the generatedCargoNix *_crate2nix IFD outputs
+#   - the crate2nix generated crate derivations (rust_* outputs)
+# The Rust toolchain itself (rustc/cargo/rust-std/...) is deliberately not
+# uploaded; those fixed-output toolchains are fetched independently of the
+# cache.
+#
 # Environment:
 #   R2_BUCKET                  bucket behind https://cache.sereph.us
 #   R2_ENDPOINT                https://<account-id>.r2.cloudflarestorage.com
@@ -31,23 +39,95 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 store_cache="$work/cache"
 upload="$work/upload"
+build_log="$work/build.log"
+outputs_file="$work/outputs"
 mkdir -p "$store_cache" "$upload"
 
 echo "==> Building $*"
-mapfile -t outputs < <(nix build --no-link --print-out-paths -- "$@")
+if ! nix build --no-link --print-out-paths -- "$@" >"$outputs_file" 2>"$build_log"; then
+  cat "$build_log" >&2
+  exit 1
+fi
+cat "$build_log" >&2
+mapfile -t outputs < "$outputs_file"
 if [[ ${#outputs[@]} -eq 0 ]]; then
   echo "warning: no outputs built" >&2
   exit 0
 fi
 
-echo "==> Signing ${#outputs[@]} outputs"
-nix store sign --key-file "$key_file" --recursive "${outputs[@]}"
+declare -A seen=()
+paths=()
+add_path() {
+  local p="$1"
+  [[ -n "$p" && -e "$p" ]] || return 0
+  if [[ -z "${seen[$p]:-}" ]]; then
+    seen[$p]=1
+    paths+=("$p")
+  fi
+}
+
+# Collect crate2nix crate build outputs and crate names from each output's
+# build-time derivation closure. This includes the rust_* buildRustCrate
+# derivations, but never the Rust toolchain (rustc/cargo/rust-std/rust-default
+# use a different naming scheme and are not matched).
+declare -A crate_names=()
+echo "==> Collecting build-time crate derivatives"
+for out in "${outputs[@]}"; do
+  add_path "$out"
+  drv=$(nix-store -q --deriver "$out" 2>/dev/null || true)
+  [[ -n "$drv" ]] || continue
+  while IFS= read -r d; do
+    [[ "$d" == *-rust_*.drv ]] || continue
+    crate_name=$(grep -oE '\("CARGO_CRATE_NAME","[^"]+"\)' "$d" 2>/dev/null |
+      head -n 1 | sed -E 's/.*,"([^"]+)"\)/\1/' || true)
+    if [[ -n "$crate_name" ]]; then
+      crate_names["${crate_name//-/_}"]=1
+    fi
+    while IFS= read -r p; do
+      add_path "$p"
+    done < <(nix-store -q --outputs "$d" 2>/dev/null || true)
+  done < <(nix-store -q --requisites "$drv" 2>/dev/null | grep -E -- '-rust_[^/]+\.drv$' || true)
+done
+
+# Collect generatedCargoNix IFD outputs. These are not part of the final
+# derivation graph, so find them either from the build log (if they were built
+# just now) or by matching an existing *-crate2nix in the store against the
+# crate names we just collected.
+echo "==> Collecting crate2nix IFD outputs"
+while IFS= read -r ifd_drv; do
+  while IFS= read -r p; do
+    add_path "$p"
+  done < <(nix-store -q --outputs "$ifd_drv" 2>/dev/null || true)
+done < <(grep -oE "/nix/store/[a-z0-9]{32}-[^']*-crate2nix\.drv" "$build_log" | sort -u || true)
+
+if [[ ${#crate_names[@]} -gt 0 ]]; then
+  while IFS= read -r ifd; do
+    [[ -d "$ifd/crate" ]] || continue
+    matched=0
+    while IFS= read -r manifest; do
+      name=$(sed -nE 's/^[[:space:]]*name[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' "$manifest" | head -n 1)
+      [[ -n "$name" ]] || continue
+      if [[ -n "${crate_names[${name//-/_}]:-}" ]]; then
+        matched=1
+        break
+      fi
+    done < <(find "$ifd/crate" -name Cargo.toml -type f 2>/dev/null || true)
+    if [[ "$matched" -eq 1 ]]; then
+      add_path "$ifd"
+    fi
+  done < <(nix path-info --all 2>/dev/null | grep -E -- '-crate2nix$' || true)
+fi
+
+echo "==> Collected ${#paths[@]} outputs (final outputs + crate/IFD build deps)"
+
+echo "==> Signing ${#paths[@]} paths"
+nix store sign --key-file "$key_file" --recursive "${paths[@]}"
 
 echo "==> Writing local binary cache"
-nix copy --no-check-sigs --to "file://$store_cache" "${outputs[@]}"
+nix copy --no-check-sigs --to "file://$store_cache" "${paths[@]}"
 
 echo "==> Filtering store paths already on cache.nixos.org"
-mapfile -t closure < <(nix path-info --recursive "${outputs[@]}" | sort -u)
+mapfile -t closure < <(nix path-info --recursive "${paths[@]}" | sort -u)
 
 is_upstream() {
   local path="$1" base hash
